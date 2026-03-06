@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Show do ETLzão</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --usp-blue: #003366;
+            --esalq-orange: #f29100;
+            --dark-blue: #001f3d;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle, var(--usp-blue) 0%, var(--dark-blue) 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1000px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .question-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--esalq-orange);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 30px rgba(242, 145, 0, 0.2);
+            position: relative;
+        }
+
+        .alternative {
+            background: linear-gradient(90deg, #004080, #00264d);
+            border: 2px solid #0059b3;
+            border-radius: 50px;
+            padding: 15px 30px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            text-align: left;
+            font-size: 1.1rem;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .alternative:hover {
+            border-color: var(--esalq-orange);
+            transform: scale(1.02);
+            background: linear-gradient(90deg, #0059b3, #003366);
+        }
+
+        .alternative.selected {
+            animation: blink 0.5s infinite;
+            background: var(--esalq-orange);
+            border-color: white;
+            color: #000;
+        }
+
+        .alternative.correct {
+            background: #28a745 !important;
+            border-color: #fff !important;
+            color: white !important;
+        }
+
+        .alternative.wrong {
+            background: #dc3545 !important;
+            border-color: #fff !important;
+            color: white !important;
+        }
+
+        @keyframes blink {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .money-display {
+            color: var(--esalq-orange);
+            font-weight: 900;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #001f3d;
+            border-radius: 5px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            border: 1px solid #004080;
+        }
+
+        .progress-inner {
+            height: 100%;
+            background: var(--esalq-orange);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .logo-text {
+            font-weight: 900;
+            letter-spacing: -1px;
+            margin-bottom: 10px;
+        }
+
+        .logo-text span {
+            color: var(--esalq-orange);
+        }
+
+        .result-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .btn-restart {
+            background: var(--esalq-orange);
+            color: white;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-restart:hover {
+            transform: scale(1.1);
+            filter: brightness(1.1);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: var(--esalq-orange);
+            color: #000;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="game-container" id="game-ui">
+        <h1 class="logo-text text-4xl">SHOW DO <span>ETL </span>zão</h1>
+        <p class="mb-6 opacity-80 uppercase tracking-widest text-sm font-bold">MBA USP ESALQ</p>
+
+        <div class="money-display" id="money-display">Pergunta 1 de 10</div>
+
+        <div class="progress-bar">
+            <div class="progress-inner" id="progress-inner"></div>
+        </div>
+
+        <div class="question-box">
+            <div class="badge">ETL CHALLENGE</div>
+            <h2 id="question-text" class="text-2xl md:text-3xl font-bold leading-tight">Carregando pergunta...</h2>
+        </div>
+
+        <div class="alternatives-grid" id="alternatives-container">
+            <!-- Alternativas via JS -->
+        </div>
+    </div>
+
+    <!-- Final Result Overlay -->
+    <div id="result-overlay" class="result-overlay">
+        <h2 class="text-5xl font-black text-white mb-4" id="final-title">PARABÉNS!</h2>
+        <p class="text-2xl mb-8" id="final-message">Você completou o ciclo ETL!</p>
+        <div class="text-6xl font-black text-orange-500 mb-8" id="final-score">R$ 1.000.000</div>
+        <button class="btn-restart" onclick="restartGame()">Jogar Novamente</button>
+    </div>
+
+    <script>
+        const QUESTIONS = [
+            {
+                q: 'Imagine que você está extraindo dados de uma planilha de vendas onde o campo "Preço" está preenchido como R$ 10,00 (texto) e você precisa que ele seja apenas 10.00 (número) para fazer cálculos. Em qual etapa isso ocorre?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 1
+            },
+            {
+                q: 'Um script se conecta à API do X/Twitter para baixar os posts mais recentes com uma hashtag específica. O que é isso?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 0
+            },
+            {
+                q: 'Um sistema de segurança mascara os números de cartão de crédito, deixando visíveis apenas os últimos 4 dígitos. O que é isso?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 1
+            },
+            {
+                q: 'O valor total da nota fiscal é calculado somando o preço do produto com o valor do frete. O que é isso?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 1
+            },
+            {
+                q: 'Após todo o processamento, os dados limpos e organizados são salvos definitivamente em um Data Warehouse na nuvem. O que é isso?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 2
+            },
+            {
+                q: 'Um processo remove todas as linhas duplicadas de um banco de dados para garantir a unicidade dos registros. O que é isso?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 1
+            },
+            {
+                q: 'O sistema lê diversos arquivos CSV que foram depositados em uma pasta de rede por diferentes filiais. O que é isso?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 0
+            },
+            {
+                q: 'Datas que estavam no formato MM/DD/AAAA são convertidas para o padrão internacional AAAA-MM-DD. O que é isso?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 1
+            },
+            {
+                q: 'Qual é a principal diferença na ordem de execução entre os processos ETL e ELT?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 2
+            },
+            {
+                q: 'Uma consulta SELECT é executada no banco de dados de produção para buscar as vendas do dia anterior. O que é isso?',
+                options: ['(E) Extração', '(T) Transformação', '(L) Carga (Load)'],
+                correct: 0
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let canAnswer = true;
+
+        const moneyValues = [
+            "R$ 1", "R$ 5", "R$ 10", "R$ 25", "R$ 50",
+            "R$ 100", "R$ 200", "R$ 300", "R$ 500", "R$ 1 MILHÃO"
+        ];
+
+        function initGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            canAnswer = true;
+            document.getElementById('result-overlay').style.display = 'none';
+            showQuestion();
+        }
+
+        function showQuestion() {
+            canAnswer = true;
+            const q = QUESTIONS[currentQuestionIndex];
+            const container = document.getElementById('alternatives-container');
+
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('money-display').innerText = `Pergunta ${currentQuestionIndex + 1} de 10 • Vale ${moneyValues[currentQuestionIndex]}`;
+            document.getElementById('progress-inner').style.width = `${(currentQuestionIndex / 10) * 100}%`;
+
+            container.innerHTML = '';
+
+            q.options.forEach((opt, index) => {
+                const div = document.createElement('div');
+                div.className = 'alternative';
+                div.innerHTML = `
+                    <span class="w-10 h-10 rounded-full bg-orange-500 text-black flex items-center justify-center mr-4 font-bold">
+                        ${String.fromCharCode(65 + index)}
+                    </span>
+                    ${opt}
+                `;
+                div.onclick = () => handleAnswer(index, div);
+                container.appendChild(div);
+            });
+        }
+
+        function handleAnswer(index, element) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            // Animação de seleção
+            element.classList.add('selected');
+
+            // Delay para "tensão" do apresentador
+            setTimeout(() => {
+                const q = QUESTIONS[currentQuestionIndex];
+                const isCorrect = index === q.correct;
+
+                element.classList.remove('selected');
+
+                if (isCorrect) {
+                    element.classList.add('correct');
+                    score++;
+
+                    setTimeout(() => {
+                        currentQuestionIndex++;
+                        if (currentQuestionIndex < QUESTIONS.length) {
+                            showQuestion();
+                        } else {
+                            showEndGame(true);
+                        }
+                    }, 1500);
+                } else {
+                    element.classList.add('wrong');
+                    // Mostrar a correta
+                    const alts = document.querySelectorAll('.alternative');
+                    alts[q.correct].classList.add('correct');
+
+                    setTimeout(() => {
+                        showEndGame(false);
+                    }, 2000);
+                }
+            }, 1200);
+        }
+
+        function showEndGame(won) {
+            const overlay = document.getElementById('result-overlay');
+            const title = document.getElementById('final-title');
+            const scoreDisplay = document.getElementById('final-score');
+            const msg = document.getElementById('final-message');
+
+            overlay.style.display = 'flex';
+
+            if (won) {
+                title.innerText = "PARABÉNS!";
+                msg.innerText = "Você é um mestre em ETL!";
+                scoreDisplay.innerText = "R$ 1.000.000";
+            } else {
+                title.innerText = "QUE PENA!";
+                msg.innerText = "Você parou na etapa de " + (currentQuestionIndex < 4 ? "Extração" : "Transformação") + ".";
+                scoreDisplay.innerText = currentQuestionIndex === 0 ? "R$ 0" : moneyValues[currentQuestionIndex - 1];
+            }
+        }
+
+        function restartGame() {
+            initGame();
+        }
+
+        // Iniciar
+        window.onload = initGame;
+    </script>
+</body>
+
+</html>
